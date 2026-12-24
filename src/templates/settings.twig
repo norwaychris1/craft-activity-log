@@ -1,0 +1,50 @@
+{% import '_includes/forms.twig' as forms %}
+
+{{ forms.checkboxGroupField({
+    label: 'Log changes to'|t('urgesta-activity-log'),
+    instructions: 'Entries, assets, categories, users and global sets. Drafts and revisions are never logged, only the saved result.'|t('urgesta-activity-log'),
+    id: 'types',
+    name: 'types',
+    options: types|map(t => {label: t, value: t}),
+    values: settings.types,
+    errors: settings.getErrors('types'),
+    disabled: overrides.types is defined,
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Log sign-ins and sign-outs'|t('urgesta-activity-log'),
+    id: 'logSignIns',
+    name: 'logSignIns',
+    on: settings.logSignIns,
+    disabled: overrides.logSignIns is defined,
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Keep the new value of changed fields'|t('urgesta-activity-log'),
+    instructions: 'Off: the log holds field names only. On: it also keeps each new value, cut to 300 characters. Values can contain personal data, so leave this off unless you need it.'|t('urgesta-activity-log'),
+    id: 'logValues',
+    name: 'logValues',
+    on: settings.logValues,
+    disabled: overrides.logValues is defined,
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Keep the IP address'|t('urgesta-activity-log'),
+    instructions: 'Off by default. An IP address is personal data in many countries.'|t('urgesta-activity-log'),
+    id: 'logIp',
+    name: 'logIp',
+    on: settings.logIp,
+    disabled: overrides.logIp is defined,
+}) }}
+
+{{ forms.textField({
+    label: 'Delete entries older than (days)'|t('urgesta-activity-log'),
+    instructions: '0 keeps everything for ever. The clean-up runs once a day, and with php craft urgesta-activity-log/prune.'|t('urgesta-activity-log'),
+    id: 'pruneAfterDays',
+    name: 'pruneAfterDays',
+    type: 'number',
+    size: 6,
+    value: settings.pruneAfterDays,
+    errors: settings.getErrors('pruneAfterDays'),
+    disabled: overrides.pruneAfterDays is defined,
+}) }}

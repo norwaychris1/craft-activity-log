@@ -1,0 +1,20 @@
+{% if rows|length %}
+  <div style="overflow-x: auto">
+  <table class="data fullwidth">
+    <tbody>
+      {% for r in rows %}
+        <tr>
+          <td class="light" style="white-space: nowrap;">{{ r.dateCreated|date('M j, H:i') }}</td>
+          <td>
+            <strong>{{ r.action }}</strong> {{ r.type }}{% if r.label %}: {{ r.label }}{% endif %}
+            {% if r.userId %}<span class="light">({{ 'user'|t('urgesta-activity-log') }} {{ r.userId }})</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="light" style="margin-top: 8px;"><a href="{{ url('utilities/urgesta-activity-log') }}">{{ 'Open the full log'|t('urgesta-activity-log') }}</a></p>
+{% else %}
+  <p class="zilch">{{ 'Nothing logged yet.'|t('urgesta-activity-log') }}</p>
+{% endif %}

@@ -1,0 +1,48 @@
+{
+  "name": "urgesta/craft-activity-log",
+  "description": "An activity log for Craft CMS 5: who saved, deleted, restored or moved content, and who signed in. Field names only by default, no IP address.",
+  "type": "craft-plugin",
+  "keywords": [
+    "craft",
+    "craftcms",
+    "plugin",
+    "activity",
+    "log",
+    "audit"
+  ],
+  "license": "proprietary",
+  "authors": [
+    {
+      "name": "Urgesta AS"
+    }
+  ],
+  "require": {
+    "php": ">=8.2",
+    "craftcms/cms": "^5.0.0"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^10.5 || ^11.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "urgesta\\activitylog\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "urgesta\\activitylog\\tests\\": "tests/"
+    }
+  },
+  "extra": {
+    "handle": "urgesta-activity-log",
+    "name": "Site Activity Log",
+    "developer": "Urgesta AS",
+    "documentationUrl": "https://github.com/norwaychris1/craft-activity-log/blob/main/README.md",
+    "class": "urgesta\\activitylog\\Plugin",
+    "changelogUrl": "https://raw.githubusercontent.com/norwaychris1/craft-activity-log/main/CHANGELOG.md"
+  },
+  "support": {
+    "issues": "https://github.com/norwaychris1/craft-activity-log/issues",
+    "docs": "https://github.com/norwaychris1/craft-activity-log/blob/main/README.md"
+  }
+}

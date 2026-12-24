@@ -1,0 +1,82 @@
+{% set actions = ['created', 'updated', 'deleted', 'deleted-for-good', 'restored', 'moved', 'signed-in', 'signed-out'] %}
+{% set types = ['entry', 'asset', 'category', 'user', 'globalSet'] %}
+{% set pageParams = {what: filter.action ?: null, type: filter.type ?: null, userId: filter.userId ?: null, search: filter.search ?: null, from: filter.from ?: null, to: filter.to ?: null} %}
+{% set pages = max(1, (total / perPage)|round(0, 'ceil')) %}
+
+<form method="get" class="flex" style="gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px;">
+  <div>
+    <label for="log-action">{{ 'What happened'|t('urgesta-activity-log') }}</label><br>
+    <select id="log-action" name="what">
+      <option value="">{{ 'Anything'|t('urgesta-activity-log') }}</option>
+      {% for a in actions %}<option value="{{ a }}"{{ filter.action == a ? ' selected' }}>{{ a }}</option>{% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="log-type">{{ 'Kind of content'|t('urgesta-activity-log') }}</label><br>
+    <select id="log-type" name="type">
+      <option value="">{{ 'Any'|t('urgesta-activity-log') }}</option>
+      {% for t in types %}<option value="{{ t }}"{{ filter.type == t ? ' selected' }}>{{ t }}</option>{% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="log-user">{{ 'User id'|t('urgesta-activity-log') }}</label><br>
+    <input id="log-user" class="text" type="number" min="1" name="userId" value="{{ filter.userId ? filter.userId : '' }}" style="width: 90px;">
+  </div>
+  <div>
+    <label for="log-search">{{ 'Search'|t('urgesta-activity-log') }}</label><br>
+    <input id="log-search" class="text" type="search" name="search" maxlength="100" value="{{ filter.search }}" placeholder="{{ 'Title or field name'|t('urgesta-activity-log') }}" style="width: 180px;">
+  </div>
+  <div>
+    <label for="log-from">{{ 'From'|t('urgesta-activity-log') }}</label><br>
+    <input id="log-from" class="text" type="date" name="from" value="{{ filter.from }}">
+  </div>
+  <div>
+    <label for="log-to">{{ 'To'|t('urgesta-activity-log') }}</label><br>
+    <input id="log-to" class="text" type="date" name="to" value="{{ filter.to }}">
+  </div>
+  <div><button type="submit" class="btn submit">{{ 'Filter'|t('urgesta-activity-log') }}</button></div>
+  {% if canExport %}
+    <div><a class="btn" href="{{ actionUrl('urgesta-activity-log/export/csv', {what: filter.action ?: null, type: filter.type ?: null, userId: filter.userId ?: null, search: filter.search ?: null, from: filter.from ?: null, to: filter.to ?: null}) }}">{{ 'Download CSV'|t('urgesta-activity-log') }}</a></div>
+  {% endif %}
+</form>
+
+{% if rows|length %}
+  <div style="overflow-x: auto">
+  <table class="data fullwidth">
+    <thead>
+      <tr>
+        <th>{{ 'When (UTC)'|t('urgesta-activity-log') }}</th>
+        <th>{{ 'What'|t('urgesta-activity-log') }}</th>
+        <th>{{ 'Item'|t('urgesta-activity-log') }}</th>
+        <th>{{ 'User id'|t('urgesta-activity-log') }}</th>
+        <th>{{ 'Changed fields'|t('urgesta-activity-log') }}</th>
+        {% if settings.logIp %}<th>IP</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+        <tr>
+          <td>{{ r.dateCreated }}</td>
+          <td>{{ r.action }}</td>
+          <td>{{ r.type }} {{ r.elementId }}{% if r.label %}: {{ r.label }}{% endif %}</td>
+          <td>{{ r.userId ?? '-' }}</td>
+          <td>
+            {% if r.fields|length %}
+              {% for f in r.fields %}
+                <code>{{ f }}</code>{% if settings.logValues and r.vals[f] is defined %} = {{ r.vals[f] }}{% endif %}{{ not loop.last ? ', ' }}
+              {% endfor %}
+            {% else %}-{% endif %}
+          </td>
+          {% if settings.logIp %}<td>{{ r.ip ?? '-' }}</td>{% endif %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="light">{{ total }} {{ 'in the log. Page'|t('urgesta-activity-log') }} {{ page }} / {{ pages }}.
+    {% if page > 1 %}<a href="{{ url('utilities/urgesta-activity-log', pageParams|merge({page: page - 1})) }}">{{ 'Newer'|t('urgesta-activity-log') }}</a>{% endif %}
+    {% if page < pages %}<a href="{{ url('utilities/urgesta-activity-log', pageParams|merge({page: page + 1})) }}">{{ 'Older'|t('urgesta-activity-log') }}</a>{% endif %}
+  </p>
+{% else %}
+  <p class="zilch">{{ 'Nothing logged yet.'|t('urgesta-activity-log') }}</p>
+{% endif %}
