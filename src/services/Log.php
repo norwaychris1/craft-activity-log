@@ -14,6 +14,12 @@ class Log extends Component
 {
     public const TABLE = '{{%urgesta_activitylog_entries}}';
 
+    /** Bytes a TEXT column holds on MySQL and MariaDB. Strict mode refuses a longer value, and the whole row is lost. */
+    public const MAX_TEXT_BYTES = 65535;
+
+    /** Added at the end of a value that was cut to fit. */
+    public const CUT_MARK = '…';
+
     /** Optional database connection. Defaults to Craft's. Set by tests. */
     public ?Connection $connection = null;
 
@@ -46,10 +52,67 @@ class Log extends Component
             'siteId' => $row['siteId'] ?? null,
             'label' => mb_substr((string)($row['label'] ?? ''), 0, 255),
             'userId' => $row['userId'] ?? null,
-            'fields' => $fields ? json_encode($fields, JSON_UNESCAPED_UNICODE) : null,
-            'vals' => $values ? json_encode($values, JSON_UNESCAPED_UNICODE) : null,
+            'fields' => $fields ? self::fitList($fields) : null,
+            'vals' => $values ? self::fitValues($values) : null,
             'ip' => $row['ip'] ?? null,
         ])->execute();
+    }
+
+    private static function encode(array $data): string
+    {
+        return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR) ?: '';
+    }
+
+    /**
+     * JSON for the "vals" column that is never longer than the column, counted in bytes (an emoji is four bytes, and
+     * a quote or a line break is two once escaped). Every value is cut at a character boundary, by the same
+     * number of characters, until the row fits, and a cut value ends in "…". All field names are kept.
+     *
+     * @param array<string,string> $values
+     */
+    public static function fitValues(array $values, int $max = self::MAX_TEXT_BYTES): string
+    {
+        $json = self::encode($values);
+        if (strlen($json) <= $max) {
+            return $json;
+        }
+        $limit = max(array_map('mb_strlen', $values));
+        while (strlen($json) > $max && $limit > 1) {
+            $limit = max(1, min($limit - 1, intdiv($limit * 3, 4)));
+            $cut = [];
+            foreach ($values as $k => $v) {
+                $cut[$k] = mb_strlen($v) > $limit ? mb_substr($v, 0, $limit - 1) . self::CUT_MARK : $v;
+            }
+            $json = self::encode($cut);
+        }
+        // So many fields that even one character each does not fit: keep the first ones.
+        while (strlen($json) > $max && count($cut ?? $values) > 1) {
+            $cut = $cut ?? $values;
+            array_pop($cut);
+            $json = self::encode($cut);
+        }
+
+        return $json;
+    }
+
+    /**
+     * JSON list of field names that fits the "fields" column. A list too long is cut after the last name that fits,
+     * and "…" is added as the final entry.
+     *
+     * @param string[] $names
+     */
+    public static function fitList(array $names, int $max = self::MAX_TEXT_BYTES): string
+    {
+        $json = self::encode($names);
+        if (strlen($json) <= $max) {
+            return $json;
+        }
+        while (strlen($json) > $max && count($names) > 1) {
+            array_pop($names);
+            $json = self::encode([...$names, self::CUT_MARK]);
+        }
+
+        return $json;
     }
 
     private function query(array $filter): Query

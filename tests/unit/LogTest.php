@@ -99,4 +99,75 @@ class LogTest extends TestCase
         $this->assertSame(32, mb_strlen($r['action']));
         $this->assertSame(255, mb_strlen($r['label']));
     }
+
+    /** About 55 fields, each 300 characters of emoji: 4 bytes a character, so over 65,535 bytes of JSON. */
+    private function emojiValues(int $fields = 55, int $chars = 300): array
+    {
+        $v = [];
+        for ($i = 1; $i <= $fields; $i++) {
+            $v['field' . $i] = str_repeat('😀', $chars);
+        }
+
+        return $v;
+    }
+
+    public function testFitValuesLeavesAShortRowAlone(): void
+    {
+        $values = ['title' => 'Hello', 'body' => "Line one\nLine two"];
+        $this->assertSame(json_encode($values, JSON_UNESCAPED_UNICODE), Log::fitValues($values));
+    }
+
+    public function testFitValuesKeepsEmojiRowsInsideTheColumnInBytes(): void
+    {
+        $values = $this->emojiValues();
+        $this->assertGreaterThan(Log::MAX_TEXT_BYTES, strlen(json_encode($values, JSON_UNESCAPED_UNICODE)), 'the case really is too big');
+        $json = Log::fitValues($values);
+        $this->assertLessThanOrEqual(Log::MAX_TEXT_BYTES, strlen($json));
+        $out = json_decode($json, true);
+        $this->assertIsArray($out, 'still valid JSON');
+        $this->assertSame(array_keys($values), array_keys($out), 'every field name is kept');
+        foreach ($out as $v) {
+            $this->assertTrue(mb_check_encoding($v, 'UTF-8'), 'cut at a character boundary');
+            $this->assertStringEndsWith(Log::CUT_MARK, $v, 'a cut value says so');
+            $this->assertStringStartsWith('😀', $v);
+        }
+    }
+
+    public function testFitValuesCountsEscapedBytes(): void
+    {
+        // A line break and a quote take two bytes each once written as JSON.
+        $values = array_fill_keys(array_map(fn($i) => "f$i", range(1, 80)), str_repeat("\"\n", 300));
+        $json = Log::fitValues($values);
+        $this->assertLessThanOrEqual(Log::MAX_TEXT_BYTES, strlen($json));
+        $this->assertSame(array_keys($values), array_keys(json_decode($json, true)));
+    }
+
+    public function testFitValuesKeepsTheFirstFieldsWhenEvenOneCharacterEachIsTooMuch(): void
+    {
+        $values = array_fill_keys(array_map(fn($i) => 'field_name_' . $i, range(1, 6000)), 'x');
+        $json = Log::fitValues($values);
+        $this->assertLessThanOrEqual(Log::MAX_TEXT_BYTES, strlen($json));
+        $this->assertSame('field_name_1', array_key_first(json_decode($json, true)));
+    }
+
+    public function testFitListCutsALongListAndSaysSo(): void
+    {
+        $names = array_map(fn($i) => 'a_long_field_handle_number_' . $i, range(1, 4000));
+        $json = Log::fitList($names);
+        $this->assertLessThanOrEqual(Log::MAX_TEXT_BYTES, strlen($json));
+        $out = json_decode($json, true);
+        $this->assertSame(Log::CUT_MARK, end($out));
+        $this->assertSame($names[0], $out[0]);
+    }
+
+    public function testASaveWithManyEmojiFieldsStillStoresItsRow(): void
+    {
+        // On MySQL and MariaDB in strict mode an over-long TEXT value is an error and the row is lost.
+        // Run with ACTIVITYLOG_TEST_DSN on MySQL 8 to see that: before the cut this insert fails there.
+        $this->log->add(['action' => 'updated', 'type' => 'entry', 'elementId' => 1, 'siteId' => 1, 'label' => 'Emoji', 'fields' => array_keys($this->emojiValues()), 'values' => $this->emojiValues()]);
+        $rows = $this->rows();
+        $this->assertCount(1, $rows);
+        $this->assertCount(55, $rows[0]['vals']);
+        $this->assertCount(55, $rows[0]['fields']);
+    }
 }

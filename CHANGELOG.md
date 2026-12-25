@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 - 2026-12-25
+
+- A save that changed about 55 fields full of emoji, with values switched on, lost its log row on MySQL and MariaDB in strict mode, because the stored values were longer than the column in bytes. The values are now cut to fit the column in bytes, at a character boundary, and a cut value ends in "…". The row is always kept.
+
 ## 1.0.1 - 2026-12-25
 
 - Store keywords: activity log, audit log, audit trail, who changed and user activity added. No change to how the plugin works.
