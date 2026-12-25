@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 - 2026-12-25
+
+- Store keywords: activity log, audit log, audit trail, who changed and user activity added. No change to how the plugin works.
+
 ## 1.0.0 - 2026-12-25
 
 - Logs who created, updated, deleted, restored and moved entries, assets, categories, users and global sets, and who signed in and out.
